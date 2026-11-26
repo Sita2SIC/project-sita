@@ -83,6 +83,7 @@ h1, h2, h3, .noona-brand {
 .badge-selesai { background: #e4f2e8; color: #3E8E5A; }
 .badge-batal { background: #fbe9e6; color: #D26A5C; }
 
+/* Layout dan dashboard admin */
 /* Judul memakai serif (Volt memaksa .h2 sampai .h6 memakai Inter) */
 h1, h2, h3, h4, .h1, .h2, .h3, .h4 { font-family: 'Playfair Display', serif; font-weight: 400; }
 
@@ -143,3 +144,10 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 { font-family: 'Playfair Display', serif; fon
 .chip { display: inline-block; padding: 0.35rem 0.95rem; border: 1px solid #e6e0d4; background: #fff; border-radius: 999px; font-size: 0.75rem; color: #1F3D31; text-decoration: none; }
 .chip.aktif { background: #1F3D31; border-color: #1F3D31; color: #fff; }
 .chip:hover { border-color: #1F3D31; }
+
+/* Notifikasi di header admin */
+.notif-item { display: block; padding: 0.7rem 1rem; border-bottom: 1px solid #eee7da; text-decoration: none; color: #1F3D31; font-size: 0.78rem; }
+.notif-item strong { display: block; font-size: 0.8rem; }
+.notif-item small { color: #6f7d75; font-size: 0.66rem; }
+.notif-item.baru { background: #f3f8f1; border-left: 3px solid #8FAE8B; }
+.notif-item:hover { background: #E3EDE2; }

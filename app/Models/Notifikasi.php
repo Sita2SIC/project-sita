@@ -17,6 +17,26 @@ class Notifikasi extends Model
         'status',
     ];
 
+    // Mengirim notifikasi ke satu user. 
+    public static function kirim($idUser, $judul, $pesan, $idReservasi = null)
+    {
+        return self::create([
+            'id_user'      => $idUser,
+            'id_reservasi' => $idReservasi,
+            'judul'        => $judul,
+            'pesan'        => $pesan,
+            'status'       => 'belum_dibaca',
+        ]);
+    }
+
+    // Mengirim notifikasi ke semua admin
+    public static function kirimKeAdmin($judul, $pesan, $idReservasi = null)
+    {
+        foreach (User::where('role', 'admin')->get() as $admin) {
+            self::kirim($admin->id_user, $judul, $pesan, $idReservasi);
+        }
+    }
+
     // untuk menghitung notifikasi yang belum dibaca (angka di ikon lonceng)
     public function scopeBelumDibaca($query)
     {

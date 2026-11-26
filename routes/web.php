@@ -8,11 +8,18 @@ use App\Http\Controllers\LayananPublikController;
 use App\Http\Controllers\GaleriPublikController;
 use App\Http\Controllers\LayananController;
 use App\Http\Controllers\GaleriController;
+use App\Http\Controllers\ReservasiPelangganController;
+use App\Http\Controllers\PembayaranPelangganController;
+use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\UlasanPelangganController;
+use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\UlasanPublikController;
 
 // Halaman publik (Guest)
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
 Route::get('layanan', [LayananPublikController::class, 'index'])->name('layanan');
 Route::get('galeri', [GaleriPublikController::class, 'index'])->name('galeri');
+Route::get('ulasan', [UlasanPublikController::class, 'index'])->name('ulasan');
 
 // Route login & registrasi (hanya untuk yang belum login)
 Route::middleware('guest')->group(function () {
@@ -32,18 +39,45 @@ Route::middleware('guest')->group(function () {
 // Route logout (harus sudah login)
 Route::post('logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+// Notifikasi (untuk admin dan pelanggan yang sudah login)
+Route::middleware('auth')->prefix('notifikasi')->name('notifikasi.')->group(function () {
+    Route::get('/', [NotifikasiController::class, 'index'])->name('index');
+    Route::post('baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('baca-semua');
+    Route::get('{notifikasi}/buka', [NotifikasiController::class, 'buka'])->name('buka');
+});
+
 // Route khusus pelanggan
 Route::middleware(['auth', 'role:pelanggan'])->prefix('pelanggan')->name('pelanggan.')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'pelanggan'])->name('dashboard');
+
+    // Alur reservasi: 1 pilih layanan, 2 pilih jadwal, 3 konfirmasi, 4 pembayaran
+    Route::get('layanan', [ReservasiPelangganController::class, 'layanan'])->name('layanan');
+    Route::get('reservasi/baru/{layanan}/jadwal', [ReservasiPelangganController::class, 'jadwal'])->name('reservasi.jadwal');
+    Route::get('reservasi/baru/{layanan}/konfirmasi', [ReservasiPelangganController::class, 'konfirmasi'])->name('reservasi.konfirmasi');
+    Route::post('reservasi', [ReservasiPelangganController::class, 'store'])->name('reservasi.store');
+    Route::get('reservasi/{reservasi}/pembayaran', [PembayaranPelangganController::class, 'form'])->name('reservasi.pembayaran');
+    Route::post('reservasi/{reservasi}/pembayaran', [PembayaranPelangganController::class, 'bayar'])->name('reservasi.bayar');
+
+    // Riwayat reservasi
+    Route::get('reservasi', [ReservasiPelangganController::class, 'index'])->name('reservasi.index');
+    Route::get('reservasi/{reservasi}', [ReservasiPelangganController::class, 'show'])->name('reservasi.show');
+
+    // Ulasan
+    Route::get('ulasan', [UlasanPelangganController::class, 'index'])->name('ulasan.index');
+    Route::get('ulasan/{reservasi}/tulis', [UlasanPelangganController::class, 'create'])->name('ulasan.create');
+    Route::post('ulasan/{reservasi}', [UlasanPelangganController::class, 'store'])->name('ulasan.store');
+
+    // Profil
+    Route::get('profil', [ProfilController::class, 'index'])->name('profil');
+    Route::put('profil', [ProfilController::class, 'update'])->name('profil.update');
+    Route::put('profil/password', [ProfilController::class, 'password'])->name('profil.password');
 });
 
 // Route khusus admin
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'admin'])->name('dashboard');
 
-    // CRUD layanan (menghasilkan route admin.layanan.index, create, store, edit, update, destroy)
+    // CRUD layanan dan galeri
     Route::resource('layanan', LayananController::class)->except('show');
-
-    // CRUD galeri
     Route::resource('galeri', GaleriController::class)->except('show');
 });

@@ -15,6 +15,7 @@ class Pembayaran extends Model
         'nominal_dp',
         'sisa_bayar',
         'jenis_pembayaran',
+        'metode_pembayaran',
         'status_pembayaran',
         'bukti_pembayaran',
         'tanggal_pembayaran',
@@ -40,6 +41,36 @@ class Pembayaran extends Model
         }
 
         return 0;
+    }
+
+    // Membuat data pembayaran baru untuk sebuah reservasi.
+    // $status: belum_bayar (default), dp, atau lunas. Dipakai oleh pelanggan dan admin.
+    public static function buat($idReservasi, $total, $status = 'belum_bayar')
+    {
+        $dp = (int) round($total * config('salon.persen_dp') / 100);
+
+        $data = [
+            'id_reservasi'      => $idReservasi,
+            'total_bayar'       => $total,
+            'nominal_dp'        => $dp,
+            'sisa_bayar'        => $total - $dp,
+            'jenis_pembayaran'  => 'dp',
+            'status_pembayaran' => 'belum_bayar',
+        ];
+
+        if ($status == 'dp') {
+            $data['status_pembayaran']  = 'dp';
+            $data['tanggal_pembayaran'] = now();
+        }
+
+        if ($status == 'lunas') {
+            $data['jenis_pembayaran']   = 'lunas';
+            $data['status_pembayaran']  = 'lunas';
+            $data['sisa_bayar']         = 0;
+            $data['tanggal_pembayaran'] = now();
+        }
+
+        return self::create($data);
     }
 
     // Relasi: pembayaran milik satu reservasi

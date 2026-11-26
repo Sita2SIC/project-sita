@@ -26,7 +26,7 @@ class CreateAdminUser extends Seeder
         // Akun pelanggan untuk uji coba
         User::create([
             'username'     => 'pelanggan',
-            'nama_lengkap' => 'Nadhilah',
+            'nama_lengkap' => 'Sita Nurya',
             'email'        => 'pelanggan@noona.test',
             'no_hp'        => '081200000002',
             'password'     => Hash::make('pelanggan123'),

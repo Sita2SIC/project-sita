@@ -2,8 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Notifikasi;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -36,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
                 ->line('Link ini berlaku selama 60 menit.')
                 ->line('Jika Anda tidak meminta reset password, abaikan saja email ini.')
                 ->salutation('Salam, Noona Salon by Cortis');
+        });
+
+        // Data lonceng notifikasi dikirim ke header admin dan navbar pelanggan
+        View::composer(['layouts.admin.header', 'layouts.pelanggan.navbar'], function ($view) {
+            if (Auth::check()) {
+                $view->with('notifBelumDibaca', Notifikasi::where('id_user', Auth::id())->belumDibaca()->count());
+                $view->with('notifTerbaru', Notifikasi::where('id_user', Auth::id())->latest()->take(5)->get());
+            }
         });
     }
 }

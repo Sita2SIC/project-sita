@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Reservasi;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
@@ -14,7 +16,7 @@ class DashboardController extends Controller
         $hariIni = now()->toDateString();
         $kemarin = now()->subDay()->toDateString();
 
-        // ----- reservasi hari ini -----
+        // ----- Kartu 1: reservasi hari ini -----
         $reservasiHariIni = Reservasi::whereDate('tanggal_reservasi', $hariIni)->count();
 
         // Reservasi hari ini yang jamnya belum lewat dan belum selesai/batal
@@ -23,7 +25,7 @@ class DashboardController extends Controller
             ->where('jam_reservasi', '>', now()->format('H:i:s'))
             ->count();
 
-        // ----- pendapatan hari ini dibanding kemarin -----
+        // ----- Kartu 2: pendapatan hari ini dibanding kemarin -----
         // sum('diterima') memakai accessor getDiterimaAttribute() di model Pembayaran
         $pendapatanHariIni = Pembayaran::whereDate('tanggal_pembayaran', $hariIni)->get()->sum('diterima');
         $pendapatanKemarin = Pembayaran::whereDate('tanggal_pembayaran', $kemarin)->get()->sum('diterima');
@@ -33,10 +35,10 @@ class DashboardController extends Controller
             $persenKemarin = round(($pendapatanHariIni - $pendapatanKemarin) / $pendapatanKemarin * 100);
         }
 
-        // ----- menunggu pembayaran -----
+        // ----- Kartu 3: menunggu pembayaran -----
         $menungguPembayaran = Pembayaran::whereIn('status_pembayaran', ['belum_bayar', 'menunggu_konfirmasi'])->count();
 
-        // ----- total pelanggan -----
+        // ----- Kartu 4: total pelanggan -----
         $totalPelanggan = User::where('role', 'pelanggan')->count();
         $pelangganBulanIni = User::where('role', 'pelanggan')
             ->whereYear('created_at', now()->year)
@@ -88,9 +90,29 @@ class DashboardController extends Controller
         ));
     }
 
-    // Dashboard pelanggan 
+    // Dashboard pelanggan: reservasi mendatang, notifikasi terbaru, dan riwayat terakhir
     public function pelanggan()
     {
-        return view('pelanggan.dashboard');
+        $idUser = Auth::id();
+
+        // Reservasi aktif terdekat (belum selesai dan tanggalnya belum lewat)
+        $mendatang = Reservasi::with(['layanan', 'pembayaran'])
+            ->where('id_user', $idUser)
+            ->whereIn('status_reservasi', ['menunggu', 'dikonfirmasi'])
+            ->whereDate('tanggal_reservasi', '>=', now()->toDateString())
+            ->orderBy('tanggal_reservasi')
+            ->orderBy('jam_reservasi')
+            ->first();
+
+        $riwayat = Reservasi::with(['layanan', 'pembayaran', 'ulasan'])
+            ->where('id_user', $idUser)
+            ->orderBy('tanggal_reservasi', 'desc')
+            ->orderBy('jam_reservasi', 'desc')
+            ->take(3)
+            ->get();
+
+        $notifikasi = Notifikasi::where('id_user', $idUser)->latest()->take(3)->get();
+
+        return view('pelanggan.dashboard', compact('mendatang', 'riwayat', 'notifikasi'));
     }
 }

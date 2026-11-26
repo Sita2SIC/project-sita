@@ -13,7 +13,7 @@
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('beranda') ? 'active' : '' }}" href="{{ route('beranda') }}">Beranda</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('layanan') ? 'active' : '' }}" href="{{ route('layanan') }}">Layanan</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('galeri') ? 'active' : '' }}" href="{{ route('galeri') }}">Galeri</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Ulasan</a></li>
+                <li class="nav-item"><a class="nav-link {{ request()->routeIs('ulasan') ? 'active' : '' }}" href="{{ route('ulasan') }}">Ulasan</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">Tentang</a></li>
             </ul>
 

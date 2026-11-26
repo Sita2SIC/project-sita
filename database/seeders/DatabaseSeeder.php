@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             CreateLayananDummy::class,
             CreateGaleriDummy::class,
             CreateDemoReservasi::class,
+            CreateDemoPelanggan::class,
         ]);
     }
 }

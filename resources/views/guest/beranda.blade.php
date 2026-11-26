@@ -24,7 +24,7 @@
 
         <div class="row align-items-center g-5">
             <div class="col-lg-6">
-                <p class="eyebrow">Noona Salon by Cortis &middot; Jakarta</p>
+                <p class="eyebrow">Noona Salon by Cortis &middot; Pekanbaru</p>
                 <h1>Saatnya merawat diri, sepenuh hati.</h1>
                 <p class="lead-noona">Temukan jeda yang Anda butuhkan. Perawatan kecantikan personal dalam suasana hangat, tenang, dan penuh perhatian.</p>
 
