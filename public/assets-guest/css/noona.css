@@ -278,3 +278,9 @@ a { color: var(--hijau); }
 .sebaran-baris { display: flex; align-items: center; gap: 0.75rem; font-size: 0.78rem; margin-bottom: 0.5rem; }
 .sebaran-baris .progress { flex: 1; height: 6px; }
 .sebaran-baris .progress-bar { background-color: var(--sage); }
+
+/* Halaman tentang dan kontak */
+.kutipan { font-family: 'Playfair Display', serif; font-size: 1.4rem; border-left: 3px solid var(--emas); padding-left: 1rem; margin: 1.5rem 0; }
+.kutipan footer { font-family: 'Inter', sans-serif; font-size: 0.75rem; color: var(--teks-pudar); margin-top: 0.5rem; }
+.info-kontak p { margin-bottom: 0.7rem; font-size: 0.9rem; }
+.info-kontak strong { display: block; font-size: 0.8rem; color: var(--teks-pudar); font-weight: 500; }

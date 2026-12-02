@@ -14,12 +14,17 @@ use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\UlasanPelangganController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\UlasanPublikController;
+use App\Http\Controllers\ReservasiController;
+use App\Http\Controllers\UlasanController;
+use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\LaporanController;
 
 // Halaman publik (Guest)
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
 Route::get('layanan', [LayananPublikController::class, 'index'])->name('layanan');
 Route::get('galeri', [GaleriPublikController::class, 'index'])->name('galeri');
 Route::get('ulasan', [UlasanPublikController::class, 'index'])->name('ulasan');
+Route::view('tentang', 'guest.tentang')->name('tentang');
 
 // Route login & registrasi (hanya untuk yang belum login)
 Route::middleware('guest')->group(function () {
@@ -80,4 +85,24 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // CRUD layanan dan galeri
     Route::resource('layanan', LayananController::class)->except('show');
     Route::resource('galeri', GaleriController::class)->except('show');
+
+    // Kelola reservasi (CRUD) dan aksi verifikasi pembayaran
+    Route::resource('reservasi', ReservasiController::class);
+    Route::post('reservasi/{reservasi}/konfirmasi-pembayaran', [ReservasiController::class, 'konfirmasiPembayaran'])->name('reservasi.konfirmasi-pembayaran');
+    Route::post('reservasi/{reservasi}/tolak-pembayaran', [ReservasiController::class, 'tolakPembayaran'])->name('reservasi.tolak-pembayaran');
+    Route::post('reservasi/{reservasi}/pelunasan', [ReservasiController::class, 'pelunasan'])->name('reservasi.pelunasan');
+    Route::post('reservasi/{reservasi}/selesai', [ReservasiController::class, 'selesai'])->name('reservasi.selesai');
+    Route::post('reservasi/{reservasi}/batal', [ReservasiController::class, 'batal'])->name('reservasi.batal');
+
+    // Moderasi ulasan
+    Route::get('ulasan', [UlasanController::class, 'index'])->name('ulasan.index');
+    Route::patch('ulasan/{ulasan}/status', [UlasanController::class, 'status'])->name('ulasan.status');
+    Route::delete('ulasan/{ulasan}', [UlasanController::class, 'destroy'])->name('ulasan.destroy');
+
+    // Data pelanggan
+    Route::get('pelanggan', [PelangganController::class, 'index'])->name('pelanggan.index');
+
+    // Laporan
+    Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    Route::get('laporan/pdf', [LaporanController::class, 'pdf'])->name('laporan.pdf');
 });

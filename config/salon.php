@@ -14,8 +14,19 @@ return [
         'atas_nama' => 'Noona Salon',
         'nomor'     => '123 456 7890',
     ],
-    'ewallet' => 'GoPay, OVO, DANA, ShopeePay',
+    // Tujuan pembayaran e-wallet: satu nomor yang sama untuk semua aplikasi yang disebut
+    'ewallet' => [
+        'nomor'     => '081234567890',
+        'atas_nama' => 'Noona Salon',
+        'aplikasi'  => 'GoPay, OVO, DANA, ShopeePay',
+    ],
+
+    // Gambar QRIS salon. 
+    'qris_gambar' => 'images/qris.png',
 
     // Batas pesan: maksimal berapa hari ke depan
     'maks_hari_pesan' => 60,
+
+    // Reservasi yang belum dibayar dibatalkan otomatis setelah sekian jam
+    'batas_bayar_jam' => 2,
 ];

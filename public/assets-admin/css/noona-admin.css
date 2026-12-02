@@ -151,3 +151,16 @@ h1, h2, h3, h4, .h1, .h2, .h3, .h4 { font-family: 'Playfair Display', serif; fon
 .notif-item small { color: #6f7d75; font-size: 0.66rem; }
 .notif-item.baru { background: #f3f8f1; border-left: 3px solid #8FAE8B; }
 .notif-item:hover { background: #E3EDE2; }
+
+/* Detail reservasi, ulasan, dan pelanggan (admin) */
+.baris-info { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 0.45rem 0; border-bottom: 1px solid #eee7da; }
+.baris-info:last-child { border-bottom: 0; }
+.baris-info span:first-child { color: #6f7d75; }
+.bukti-bayar { max-width: 100%; max-height: 320px; border-radius: 10px; border: 1px solid #eee7da; }
+.panel-detail { position: sticky; top: 1rem; }
+.tombol-aksi form { display: inline-block; }
+
+/* Laporan */
+.tabel-total td { background: #1F3D31; color: #fff; font-weight: 600; font-size: 0.8rem; }
+.progres-laporan { height: 10px; border-radius: 999px; background: #E3EDE2; }
+.progres-laporan .progress-bar { background-color: #1F3D31; }

@@ -65,13 +65,24 @@
                     <label class="opsi-bayar">
                         <input type="radio" name="metode_pembayaran" value="ewallet" {{ old('metode_pembayaran') == 'ewallet' ? 'checked' : '' }}>
                         <strong>E-wallet</strong>
-                        <small>{{ config('salon.ewallet') }}</small>
+                        <small>{{ config('salon.ewallet.aplikasi') }}</small>
+                        <div class="kotak-rekening">
+                            Kirim ke nomor <strong>{{ config('salon.ewallet.nomor') }}</strong><br>
+                            a.n. {{ config('salon.ewallet.atas_nama') }}
+                        </div>
                     </label>
 
                     <label class="opsi-bayar mb-0">
                         <input type="radio" name="metode_pembayaran" value="qris" {{ old('metode_pembayaran') == 'qris' ? 'checked' : '' }}>
                         <strong>QRIS</strong>
                         <small>Scan dengan aplikasi pembayaran apa pun</small>
+                        <div class="kotak-rekening text-center">
+                            @if (file_exists(public_path(config('salon.qris_gambar'))))
+                                <img src="{{ asset(config('salon.qris_gambar')) }}" alt="QRIS Noona Salon" style="max-height: 420px; max-width: 100%;">
+                            @else
+                                <span class="text-muted">Gambar QRIS belum tersedia.</span>
+                            @endif
+                        </div>
                     </label>
                 </div>
             </div>
