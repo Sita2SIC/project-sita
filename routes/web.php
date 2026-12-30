@@ -66,6 +66,9 @@ Route::middleware(['auth', 'role:pelanggan'])->prefix('pelanggan')->name('pelang
     // Riwayat reservasi
     Route::get('reservasi', [ReservasiPelangganController::class, 'index'])->name('reservasi.index');
     Route::get('reservasi/{reservasi}', [ReservasiPelangganController::class, 'show'])->name('reservasi.show');
+    Route::get('reservasi/{reservasi}/ubah-jadwal', [ReservasiPelangganController::class, 'ubahJadwal'])->name('reservasi.ubah');
+    Route::put('reservasi/{reservasi}/ubah-jadwal', [ReservasiPelangganController::class, 'simpanUbahJadwal'])->name('reservasi.ubah.simpan');
+    Route::post('reservasi/{reservasi}/batal', [ReservasiPelangganController::class, 'batal'])->name('reservasi.batal');
 
     // Ulasan
     Route::get('ulasan', [UlasanPelangganController::class, 'index'])->name('ulasan.index');
@@ -76,6 +79,7 @@ Route::middleware(['auth', 'role:pelanggan'])->prefix('pelanggan')->name('pelang
     Route::get('profil', [ProfilController::class, 'index'])->name('profil');
     Route::put('profil', [ProfilController::class, 'update'])->name('profil.update');
     Route::put('profil/password', [ProfilController::class, 'password'])->name('profil.password');
+    Route::delete('profil', [ProfilController::class, 'hapus'])->name('profil.hapus');
 });
 
 // Route khusus admin
@@ -87,6 +91,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('galeri', GaleriController::class)->except('show');
 
     // Kelola reservasi (CRUD) dan aksi verifikasi pembayaran
+    Route::get('reservasi/slot', [ReservasiController::class, 'slot'])->name('reservasi.slot');
     Route::resource('reservasi', ReservasiController::class);
     Route::post('reservasi/{reservasi}/konfirmasi-pembayaran', [ReservasiController::class, 'konfirmasiPembayaran'])->name('reservasi.konfirmasi-pembayaran');
     Route::post('reservasi/{reservasi}/tolak-pembayaran', [ReservasiController::class, 'tolakPembayaran'])->name('reservasi.tolak-pembayaran');

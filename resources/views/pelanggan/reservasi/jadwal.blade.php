@@ -20,35 +20,10 @@
                 <h3>Pilih Tanggal &amp; Jam</h3>
 
                 {{-- Kalender bulan: setiap tanggal adalah link yang memuat ulang halaman dengan ?tanggal= --}}
-                <div class="d-flex justify-content-between align-items-center my-3">
-                    <a href="{{ route('pelanggan.reservasi.jadwal', [$layanan, 'bulan' => $bulanLalu]) }}" class="btn btn-outline-noona btn-sm">&lsaquo;</a>
-                    <strong>{{ $namaBulan }}</strong>
-                    <a href="{{ route('pelanggan.reservasi.jadwal', [$layanan, 'bulan' => $bulanDepan]) }}" class="btn btn-outline-noona btn-sm">&rsaquo;</a>
-                </div>
-
-                <table class="kalender">
-                    <thead>
-                        <tr><th>Sen</th><th>Sel</th><th>Rab</th><th>Kam</th><th>Jum</th><th>Sab</th><th>Min</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($kalender as $minggu)
-                            <tr>
-                                @foreach ($minggu as $hari)
-                                    <td>
-                                        @if (! $hari['bulanIni'])
-                                            <span class="hari luar">{{ $hari['angka'] }}</span>
-                                        @elseif ($hari['lewat'])
-                                            <span class="hari nonaktif">{{ $hari['angka'] }}</span>
-                                        @else
-                                            <a href="{{ route('pelanggan.reservasi.jadwal', [$layanan, 'tanggal' => $hari['tanggal'], 'bulan' => $bulan]) }}"
-                                               class="{{ $hari['terpilih'] ? 'terpilih' : '' }}">{{ $hari['angka'] }}</a>
-                                        @endif
-                                    </td>
-                                @endforeach
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                @include('pelanggan.reservasi._kalender', [
+                    'routeKalender' => 'pelanggan.reservasi.jadwal',
+                    'paramKalender' => [$layanan],
+                ])
 
                 <hr>
 
@@ -59,17 +34,7 @@
                     <form method="GET" action="{{ route('pelanggan.reservasi.konfirmasi', $layanan) }}">
                         <input type="hidden" name="tanggal" value="{{ $tanggal }}">
 
-                        <div class="slot-grid">
-                            @foreach ($slot as $s)
-                                <label class="slot {{ $s['status'] != 'tersedia' ? 'nonaktif' : '' }}"
-                                       title="{{ $s['status'] == 'terisi' ? 'Jadwal sudah terisi' : ($s['status'] == 'lewat' ? 'Jam sudah lewat' : '') }}">
-                                    <input type="radio" name="jam" value="{{ $s['jam'] }}" {{ $s['status'] != 'tersedia' ? 'disabled' : '' }} required>
-                                    <span>{{ $s['jam'] }}</span>
-                                </label>
-                            @endforeach
-                        </div>
-
-                        <p class="small text-muted">Jam yang dicoret sudah terisi atau sudah lewat. Reservasi terakhir 60 menit sebelum salon tutup.</p>
+                        @include('pelanggan.reservasi._slot', ['jamTerpilih' => null])
 
                         <div class="d-flex justify-content-between">
                             <a href="{{ route('pelanggan.layanan') }}" class="btn btn-outline-noona">Kembali</a>

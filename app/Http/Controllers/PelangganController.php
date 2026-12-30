@@ -13,6 +13,7 @@ class PelangganController extends Controller
     {
         // withCount('reservasi') menambah kolom reservasi_count tanpa query tambahan per baris
         $data = User::where('role', 'pelanggan')
+            ->where('username', 'not like', 'hapus-%')
             ->withCount('reservasi')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $kata = $request->search;
@@ -31,7 +32,10 @@ class PelangganController extends Controller
         $riwayat = collect();
 
         if ($request->filled('lihat')) {
-            $detail = User::where('role', 'pelanggan')->withCount('reservasi')->find($request->lihat);
+            $detail = User::where('role', 'pelanggan')
+                ->where('username', 'not like', 'hapus-%')
+                ->withCount('reservasi')
+                ->find($request->lihat);
 
             if ($detail) {
                 $riwayat = Reservasi::with(['layanan', 'pembayaran'])

@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Services\JadwalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ReservasiController extends Controller
 {
@@ -89,8 +91,8 @@ class ReservasiController extends Controller
             $reservasi->update(['status_reservasi' => 'dikonfirmasi']);
         });
 
-        Notifikasi::kirim($reservasi->id_user, 'Reservasi Anda dikonfirmasi', $reservasi->layanan->nama_layanan . ' pada ' . $reservasi->tanggal_reservasi->format('d/m/Y') . ' pukul ' . substr($reservasi->jam_reservasi, 0, 5) . '.', $reservasi->id_reservasi);
-        Notifikasi::kirim($reservasi->id_user, $lunas ? 'Pembayaran lunas diterima' : 'Pembayaran DP diterima', 'Terima kasih, pembayaran Anda sudah kami terima.', $reservasi->id_reservasi);
+        $this->kirimKePelanggan($reservasi, 'Reservasi Anda dikonfirmasi', $reservasi->layanan->nama_layanan . ' pada ' . $reservasi->tanggal_reservasi->format('d/m/Y') . ' pukul ' . substr($reservasi->jam_reservasi, 0, 5) . '.');
+        $this->kirimKePelanggan($reservasi, $lunas ? 'Pembayaran lunas diterima' : 'Pembayaran DP diterima', 'Terima kasih, pembayaran Anda sudah kami terima.');
 
         return back()->with('success', 'Pembayaran dikonfirmasi dan reservasi berstatus dikonfirmasi.');
     }
@@ -114,7 +116,7 @@ class ReservasiController extends Controller
             'tanggal_pembayaran' => null,
         ]);
 
-        Notifikasi::kirim($reservasi->id_user, 'Bukti pembayaran ditolak', 'Bukti pembayaran Anda tidak sesuai. Silakan unggah ulang.', $reservasi->id_reservasi);
+        $this->kirimKePelanggan($reservasi, 'Bukti pembayaran ditolak', 'Bukti pembayaran Anda tidak sesuai. Silakan unggah ulang.');
 
         return back()->with('success', 'Bukti pembayaran ditolak. Pelanggan diminta mengunggah ulang.');
     }
@@ -153,7 +155,7 @@ class ReservasiController extends Controller
 
         $reservasi->update(['status_reservasi' => 'selesai']);
 
-        Notifikasi::kirim($reservasi->id_user, 'Perawatan selesai', 'Terima kasih sudah berkunjung. Ceritakan pengalaman ' . $reservasi->layanan->nama_layanan . ' Anda lewat ulasan.', $reservasi->id_reservasi);
+        $this->kirimKePelanggan($reservasi, 'Perawatan selesai', 'Terima kasih sudah berkunjung. Ceritakan pengalaman ' . $reservasi->layanan->nama_layanan . ' Anda lewat ulasan.');
 
         return back()->with('success', 'Reservasi ditandai selesai.');
     }
@@ -167,25 +169,47 @@ class ReservasiController extends Controller
 
         $reservasi->update(['status_reservasi' => 'dibatalkan']);
 
-        Notifikasi::kirim($reservasi->id_user, 'Reservasi dibatalkan', 'Reservasi ' . $reservasi->kode_reservasi . ' telah dibatalkan.', $reservasi->id_reservasi);
+        $this->kirimKePelanggan($reservasi, 'Reservasi dibatalkan', 'Reservasi ' . $reservasi->kode_reservasi . ' telah dibatalkan.');
 
         return back()->with('success', 'Reservasi dibatalkan.');
+    }
+
+    // Endpoint JSON daftar slot jam berdasarkan tanggal (dipakai form tambah reservasi admin)
+    public function slot(Request $request)
+    {
+        $tanggal = $request->query('tanggal', now()->toDateString());
+
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $tanggal)) {
+            return response()->json(['slot' => []], 422);
+        }
+
+        $kecuali = $request->query('kecuali');
+        $kecualiId = is_numeric($kecuali) ? (int) $kecuali : null;
+
+        return response()->json([
+            'tanggal' => $tanggal,
+            'slot'    => JadwalService::daftarSlot($tanggal, $kecualiId),
+        ]);
     }
 
     // Form tambah reservasi (untuk pelanggan yang datang langsung atau memesan lewat telepon)
     public function create()
     {
+        $tanggalAwal = old('tanggal_reservasi', now()->toDateString());
+
         return view('admin.reservasi.create', [
-            'pelanggan' => User::where('role', 'pelanggan')->orderBy('nama_lengkap')->get(),
+            'pelanggan' => User::where('role', 'pelanggan')->where('username', 'not like', 'hapus-%')->orderBy('nama_lengkap')->get(),
             'layanan'   => Layanan::aktif()->orderBy('nama_layanan')->get(),
-            'jamList'   => JadwalService::daftarJam(now()->toDateString()),
+            'slotList'  => JadwalService::daftarSlot($tanggalAwal),
         ]);
     }
 
     // Menyimpan reservasi baru dengan pengecekan jadwal yang sama seperti sisi pelanggan
     public function store(Request $request)
     {
-        $request->validate($this->aturan(true), $this->pesan());
+        $modeBaru = ($request->input('mode_pelanggan') === 'baru');
+
+        $request->validate($this->aturan(true, $modeBaru), $this->pesan());
 
         $layanan = Layanan::findOrFail($request->id_layanan);
 
@@ -193,13 +217,45 @@ class ReservasiController extends Controller
             return back()->withInput()->withErrors(['jam_reservasi' => 'Jam di luar jam operasional salon.']);
         }
 
-        $reservasi = DB::transaction(function () use ($request, $layanan) {
+        $hasil = DB::transaction(function () use ($request, $layanan, $modeBaru) {
             if ($request->status_reservasi != 'dibatalkan' && ! JadwalService::kunciDanCek($request->tanggal_reservasi, $request->jam_reservasi)) {
-                return null;
+                return 'bentrok';
+            }
+
+            if ($modeBaru) {
+                // Gunakan pelanggan lama jika nomor HP sudah terdaftar (bukan akun terhapus)
+                $pelanggan = User::where('role', 'pelanggan')
+                    ->where('username', 'not like', 'hapus-%')
+                    ->where('no_hp', $request->no_hp)
+                    ->first();
+
+                if (! $pelanggan) {
+                    if ($request->filled('email') && User::where('email', $request->email)->exists()) {
+                        return 'email_ada';
+                    }
+
+                    do {
+                        $acak = Str::lower(Str::random(8));
+                        $username = 'tamu-' . $acak;
+                    } while (User::where('username', $username)->exists());
+
+                    $pelanggan = User::create([
+                        'username'     => $username,
+                        'password'     => Hash::make(Str::random(32)),
+                        'nama_lengkap' => $request->nama_lengkap,
+                        'email'        => $request->filled('email') ? $request->email : $username . '@noona.invalid',
+                        'no_hp'        => $request->no_hp,
+                        'role'         => 'pelanggan',
+                    ]);
+                }
+
+                $idUser = $pelanggan->id_user;
+            } else {
+                $idUser = $request->id_user;
             }
 
             $reservasi = Reservasi::create([
-                'id_user'           => $request->id_user,
+                'id_user'           => $idUser,
                 'id_layanan'        => $layanan->id_layanan,
                 'kode_reservasi'    => JadwalService::buatKode(),
                 'tanggal_reservasi' => $request->tanggal_reservasi,
@@ -213,9 +269,19 @@ class ReservasiController extends Controller
             return $reservasi;
         });
 
-        if (! $reservasi) {
+        if ($hasil === 'bentrok') {
             return back()->withInput()->with('error', 'Jadwal ' . $request->jam_reservasi . ' pada tanggal tersebut sudah terisi.');
         }
+
+        if ($hasil === 'email_ada') {
+            return back()->withInput()->withErrors(['email' => 'Email sudah dipakai akun lain. Kosongkan email atau gunakan email berbeda.']);
+        }
+
+        $this->kirimKePelanggan(
+            $hasil,
+            'Reservasi dibuat',
+            'Reservasi ' . $hasil->kode_reservasi . ' untuk ' . $layanan->nama_layanan . ' pada ' . $hasil->tanggal_reservasi->format('d/m/Y') . ' pukul ' . $request->jam_reservasi . ' telah dicatat oleh admin.'
+        );
 
         return redirect()->route('admin.reservasi.index')->with('success', 'Reservasi berhasil ditambahkan.');
     }
@@ -244,8 +310,11 @@ class ReservasiController extends Controller
             $jadwalBerubah = $request->tanggal_reservasi != $reservasi->tanggal_reservasi->toDateString()
                 || $request->jam_reservasi . ':00' != $reservasi->jam_reservasi;
 
-            // Kalau jadwal diganti, cek bentrok (reservasi ini sendiri dikecualikan)
-            if ($jadwalBerubah && $request->status_reservasi != 'dibatalkan'
+            $diaktifkanKembali = $reservasi->status_reservasi == 'dibatalkan'
+                && $request->status_reservasi != 'dibatalkan';
+
+            // Cek bentrok jika jadwal diganti atau diaktifkan kembali dari status dibatalkan
+            if (($jadwalBerubah || $diaktifkanKembali) && $request->status_reservasi != 'dibatalkan'
                 && ! JadwalService::kunciDanCek($request->tanggal_reservasi, $request->jam_reservasi, $reservasi->id_reservasi)) {
                 return false;
             }
@@ -287,8 +356,8 @@ class ReservasiController extends Controller
         return redirect()->route('admin.reservasi.index')->with('success', 'Reservasi berhasil dihapus.');
     }
 
-    // Aturan validasi. Saat tambah, pelanggan dan layanan wajib dipilih.
-    private function aturan($tambah)
+    // Aturan validasi. Saat tambah, id_user wajib hanya pada mode pelanggan terdaftar.
+    private function aturan($tambah, $modeBaru = false)
     {
         $aturan = [
             'tanggal_reservasi' => 'required|date_format:Y-m-d',
@@ -299,8 +368,16 @@ class ReservasiController extends Controller
         ];
 
         if ($tambah) {
-            $aturan['id_user']    = 'required|exists:users,id_user';
-            $aturan['id_layanan'] = 'required|exists:layanan,id_layanan';
+            $aturan['id_layanan']     = 'required|exists:layanan,id_layanan';
+            $aturan['mode_pelanggan'] = 'nullable|in:terdaftar,baru';
+
+            if ($modeBaru) {
+                $aturan['nama_lengkap'] = 'required|string|max:100';
+                $aturan['no_hp']        = 'required|numeric|digits_between:9,15';
+                $aturan['email']        = 'nullable|email';
+            } else {
+                $aturan['id_user'] = 'required|exists:users,id_user';
+            }
         }
 
         return $aturan;
@@ -311,11 +388,28 @@ class ReservasiController extends Controller
         return [
             'id_user.required'           => 'Pelanggan wajib dipilih.',
             'id_layanan.required'        => 'Layanan wajib dipilih.',
+            'nama_lengkap.required'      => 'Nama pelanggan wajib diisi.',
+            'no_hp.required'             => 'Nomor HP pelanggan wajib diisi.',
+            'no_hp.numeric'              => 'Nomor HP hanya boleh berisi angka.',
+            'no_hp.digits_between'       => 'Nomor HP harus 9 sampai 15 digit.',
+            'email.email'                => 'Format email tidak valid.',
             'tanggal_reservasi.required' => 'Tanggal wajib diisi.',
             'jam_reservasi.required'     => 'Jam wajib dipilih.',
             'status_reservasi.required'  => 'Status reservasi wajib dipilih.',
             'status_pembayaran.required' => 'Status pembayaran wajib dipilih.',
         ];
+    }
+
+    // Kirim notifikasi ke pelanggan hanya jika bukan akun tamu/terhapus
+    private function kirimKePelanggan(Reservasi $reservasi, $judul, $pesan)
+    {
+        $user = $reservasi->relationLoaded('user') ? $reservasi->user : User::find($reservasi->id_user);
+
+        if (! $user || str_starts_with($user->username, 'tamu-') || str_starts_with($user->username, 'hapus-')) {
+            return;
+        }
+
+        Notifikasi::kirim($user->id_user, $judul, $pesan, $reservasi->id_reservasi);
     }
 
     // Menyesuaikan data pembayaran dengan status yang dipilih admin

@@ -55,7 +55,7 @@
                     <strong>Kebijakan reservasi</strong>
                     <ul class="mb-2 mt-2">
                         <li>Hadir 10 menit sebelum jadwal perawatan.</li>
-                        <li>Perubahan jadwal dapat diajukan paling lambat 24 jam sebelumnya.</li>
+                        <li>Perubahan jadwal dan pembatalan dapat dilakukan paling lambat {{ config('salon.batas_ubah_jam') }} jam sebelumnya.</li>
                         <li>DP sebesar {{ config('salon.persen_dp') }}% diperlukan untuk mengamankan jadwal.</li>
                     </ul>
                     <div class="form-check">

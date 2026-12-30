@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class Reservasi extends Model
@@ -55,5 +56,21 @@ class Reservasi extends Model
     public function notifikasi()
     {
         return $this->hasMany(Notifikasi::class, 'id_reservasi', 'id_reservasi');
+    }
+
+    // Gabungan tanggal dan jam reservasi menjadi objek Carbon
+    public function waktuJadwal(): Carbon
+    {
+        return Carbon::parse($this->tanggal_reservasi->toDateString() . ' ' . $this->jam_reservasi);
+    }
+
+    // Pelanggan hanya boleh membatalkan/mengubah jadwal jika status masih aktif dan lebih dari batas_ubah_jam
+    public function bolehDiubahPelanggan(): bool
+    {
+        if (! in_array($this->status_reservasi, ['menunggu', 'dikonfirmasi'])) {
+            return false;
+        }
+
+        return $this->waktuJadwal()->gt(now()->addHours((int) config('salon.batas_ubah_jam', 24)));
     }
 }

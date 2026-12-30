@@ -77,6 +77,10 @@
                                     <a href="{{ route('pelanggan.reservasi.pembayaran', $item) }}" class="btn btn-noona btn-sm ms-2">Bayar</a>
                                 @endif
 
+                                @if ($item->bolehDiubahPelanggan())
+                                    <a href="{{ route('pelanggan.reservasi.ubah', $item) }}" class="btn btn-outline-noona btn-sm ms-2">Ubah Jadwal</a>
+                                @endif
+
                                 @if ($item->status_reservasi == 'selesai' && ! $item->ulasan && Route::has('pelanggan.ulasan.create'))
                                     <a href="{{ route('pelanggan.ulasan.create', $item) }}" class="btn btn-outline-noona btn-sm ms-2">Beri Ulasan</a>
                                 @endif

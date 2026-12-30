@@ -15,6 +15,9 @@
     @if (session('error'))
         <x-alert type="danger">{{ session('error') }}</x-alert>
     @endif
+    @if ($errors->any())
+        <x-alert type="danger">{{ $errors->first() }}</x-alert>
+    @endif
 
     @php $pembayaran = $reservasi->pembayaran; @endphp
 
@@ -74,7 +77,59 @@
             @if ($reservasi->status_reservasi == 'selesai' && ! $reservasi->ulasan && Route::has('pelanggan.ulasan.create'))
                 <a href="{{ route('pelanggan.ulasan.create', $reservasi) }}" class="btn btn-outline-noona w-100 mt-3">Beri Ulasan</a>
             @endif
+
+            @if ($reservasi->bolehDiubahPelanggan())
+                <a href="{{ route('pelanggan.reservasi.ubah', $reservasi) }}" class="btn btn-outline-noona w-100 mt-3">Ubah Jadwal</a>
+                <button type="button" class="btn btn-outline-danger w-100 mt-2" data-bs-toggle="modal" data-bs-target="#modalBatalReservasi">
+                    Batalkan Reservasi
+                </button>
+            @elseif (in_array($reservasi->status_reservasi, ['menunggu', 'dikonfirmasi']))
+                <p class="small text-muted mt-3 mb-0">
+                    Pembatalan dan perubahan jadwal tidak tersedia karena waktu kurang dari {{ config('salon.batas_ubah_jam') }} jam sebelum jadwal perawatan.
+                </p>
+            @elseif ($reservasi->status_reservasi == 'selesai')
+                <p class="small text-muted mt-3 mb-0">Reservasi yang sudah selesai tidak dapat dibatalkan.</p>
+            @elseif ($reservasi->status_reservasi == 'dibatalkan')
+                <p class="small text-muted mt-3 mb-0">Reservasi ini sudah dibatalkan.</p>
+            @endif
         </div>
     </div>
 </div>
+
+@if ($reservasi->bolehDiubahPelanggan())
+    <div class="modal fade" id="modalBatalReservasi" tabindex="-1" aria-labelledby="modalBatalReservasiLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form action="{{ route('pelanggan.reservasi.batal', $reservasi) }}" method="POST">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalBatalReservasiLabel">Batalkan reservasi?</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small mb-2">
+                            Anda akan membatalkan reservasi <strong>{{ $reservasi->kode_reservasi }}</strong>
+                            ({{ $reservasi->layanan->nama_layanan }} pada {{ $reservasi->tanggal_reservasi->translatedFormat('d M Y') }} pukul {{ substr($reservasi->jam_reservasi, 0, 5) }}).
+                        </p>
+                        @if ($pembayaran && in_array($pembayaran->status_pembayaran, ['dp', 'lunas', 'menunggu_konfirmasi']))
+                            <div class="alert alert-warning small py-2">
+                                Pembayaran Anda berstatus <strong>{{ str_replace('_', ' ', $pembayaran->status_pembayaran) }}</strong>.
+                                Pengembalian dana akan diproses secara manual oleh admin.
+                            </div>
+                        @endif
+                        <div>
+                            <label for="alasanBatal" class="form-label small fw-semibold">Alasan pembatalan (opsional)</label>
+                            <textarea id="alasanBatal" name="alasan" rows="3" maxlength="300" class="form-control"
+                                      placeholder="Contoh: ada keperluan mendadak">{{ old('alasan') }}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-noona" data-bs-dismiss="modal">Kembali</button>
+                        <button type="submit" class="btn btn-danger">Ya, Batalkan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
 @endsection

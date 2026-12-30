@@ -29,4 +29,7 @@ return [
 
     // Reservasi yang belum dibayar dibatalkan otomatis setelah sekian jam
     'batas_bayar_jam' => 2,
+
+    // Batas waktu pelanggan boleh membatalkan atau mengubah jadwal (jam sebelum jadwal)
+    'batas_ubah_jam' => 24,
 ];

@@ -59,9 +59,9 @@ class JadwalService
     }
 
     // Daftar jam beserta statusnya: tersedia, terisi, atau lewat
-    public static function daftarSlot($tanggal): array
+    public static function daftarSlot($tanggal, $kecualiId = null): array
     {
-        $terisi = self::jamTerisi($tanggal);
+        $terisi = self::jamTerisi($tanggal, $kecualiId);
         $hariIni = ($tanggal == now()->toDateString());
         $slot = [];
 
@@ -99,9 +99,9 @@ class JadwalService
     }
 
     // Cek cepat (tanpa kunci database): apakah jam ini masih tersedia untuk dipesan
-    public static function slotTersedia($tanggal, $jam): bool
+    public static function slotTersedia($tanggal, $jam, $kecualiId = null): bool
     {
-        foreach (self::daftarSlot($tanggal) as $slot) {
+        foreach (self::daftarSlot($tanggal, $kecualiId) as $slot) {
             if ($slot['jam'] == $jam) {
                 return $slot['status'] == 'tersedia';
             }

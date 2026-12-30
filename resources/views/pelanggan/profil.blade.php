@@ -11,6 +11,12 @@
     @if (session('success'))
         <x-alert type="success">{{ session('success') }}</x-alert>
     @endif
+    @if (session('error'))
+        <x-alert type="danger">{{ session('error') }}</x-alert>
+    @endif
+    @error('password_hapus')
+        <x-alert type="danger">{{ $message }}</x-alert>
+    @enderror
 
     <div class="row g-3">
         <div class="col-lg-4">
@@ -76,7 +82,61 @@
                 </div>
                 <button type="submit" class="btn btn-noona">Perbarui Password</button>
             </form>
+
+            {{-- Hapus akun --}}
+            <div class="kartu-putih mt-3 border border-danger-subtle">
+                <h3 class="text-danger">Hapus akun</h3>
+                <p class="small text-muted mb-3">
+                    Penghapusan akun akan menganonimkan data pribadi Anda serta menghapus notifikasi dan ulasan yang pernah dikirim.
+                    Riwayat transaksi tetap disimpan untuk keperluan laporan salon. Akun tidak dapat dihapus jika masih ada reservasi aktif.
+                </p>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalHapusAkun">
+                    Hapus Akun
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Modal konfirmasi hapus akun --}}
+<div class="modal fade" id="modalHapusAkun" tabindex="-1" aria-labelledby="modalHapusAkunLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form action="{{ route('pelanggan.profil.hapus') }}" method="POST">
+                @csrf
+                @method('DELETE')
+                <div class="modal-header">
+                    <h5 class="modal-title text-danger" id="modalHapusAkunLabel">Hapus akun secara permanen?</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small mb-3">
+                        Tindakan ini tidak dapat dibatalkan. Anda akan langsung keluar dari akun dan tidak bisa masuk kembali.
+                        Masukkan password Anda untuk mengonfirmasi.
+                    </p>
+                    <div>
+                        <label for="password_hapus" class="form-label small fw-semibold">Password saat ini</label>
+                        <input type="password" id="password_hapus" name="password_hapus"
+                               class="form-control @error('password_hapus') is-invalid @enderror" required>
+                        @error('password_hapus')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-noona" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger">Ya, Hapus Akun</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
 @endsection
+
+@if ($errors->has('password_hapus'))
+    @push('scripts')
+    <script>
+        new bootstrap.Modal(document.getElementById('modalHapusAkun')).show();
+    </script>
+    @endpush
+@endif
