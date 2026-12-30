@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CreateAdminUser::class,
             CreateLayananDummy::class,
+            CreateStylistDummy::class,
             CreateGaleriDummy::class,
             CreateDemoReservasi::class,
             CreateDemoPelanggan::class,

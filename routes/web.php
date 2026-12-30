@@ -18,6 +18,7 @@ use App\Http\Controllers\ReservasiController;
 use App\Http\Controllers\UlasanController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\StylistController;
 
 // Halaman publik (Guest)
 Route::get('/', [BerandaController::class, 'index'])->name('beranda');
@@ -86,8 +87,9 @@ Route::middleware(['auth', 'role:pelanggan'])->prefix('pelanggan')->name('pelang
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'admin'])->name('dashboard');
 
-    // CRUD layanan dan galeri
+    // CRUD layanan, stylist, dan galeri
     Route::resource('layanan', LayananController::class)->except('show');
+    Route::resource('stylist', StylistController::class)->except('show');
     Route::resource('galeri', GaleriController::class)->except('show');
 
     // Kelola reservasi (CRUD) dan aksi verifikasi pembayaran

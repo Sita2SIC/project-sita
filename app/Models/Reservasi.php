@@ -13,6 +13,7 @@ class Reservasi extends Model
     protected $fillable = [
         'id_user',
         'id_layanan',
+        'id_stylist',
         'kode_reservasi',
         'tanggal_reservasi',
         'jam_reservasi',
@@ -38,6 +39,12 @@ class Reservasi extends Model
     public function layanan()
     {
         return $this->belongsTo(Layanan::class, 'id_layanan', 'id_layanan');
+    }
+
+    // Relasi: reservasi ditangani oleh satu stylist (bisa kosong untuk data lama)
+    public function stylist()
+    {
+        return $this->belongsTo(Stylist::class, 'id_stylist', 'id_stylist');
     }
 
     // Relasi: satu reservasi punya satu pembayaran 
