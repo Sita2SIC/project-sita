@@ -1,0 +1,80 @@
+@extends('layouts.admin.app')
+
+@section('title', 'Edit Reservasi | Noona Salon')
+
+@section('content')
+<div class="py-4">
+
+    <div class="mb-4">
+        <h1 class="judul-halaman">Edit reservasi.</h1>
+        <p class="mb-0 text-muted">{{ $reservasi->kode_reservasi }} &middot; {{ $reservasi->user->nama_lengkap }} &middot; {{ $reservasi->layanan->nama_layanan }}</p>
+    </div>
+
+    @if (session('error'))
+        <x-alert type="danger">{{ session('error') }}</x-alert>
+    @endif
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <form action="{{ route('admin.reservasi.update', $reservasi) }}" method="POST">
+                @csrf
+                @method('PUT')
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="tanggal_reservasi" class="form-label">Tanggal</label>
+                        <input type="date" id="tanggal_reservasi" name="tanggal_reservasi"
+                               value="{{ old('tanggal_reservasi', $reservasi->tanggal_reservasi->toDateString()) }}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="jam_reservasi" class="form-label">Jam</label>
+                        <select id="jam_reservasi" name="jam_reservasi" class="form-select" required>
+                            @foreach ($jamList as $jam)
+                                <option value="{{ $jam }}" {{ old('jam_reservasi', substr($reservasi->jam_reservasi, 0, 5)) == $jam ? 'selected' : '' }}>{{ $jam }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="status_reservasi" class="form-label">Status reservasi</label>
+                        <select id="status_reservasi" name="status_reservasi" class="form-select" required>
+                            @foreach (['menunggu' => 'Menunggu', 'dikonfirmasi' => 'Dikonfirmasi', 'selesai' => 'Selesai', 'dibatalkan' => 'Dibatalkan'] as $nilai => $teks)
+                                <option value="{{ $nilai }}" {{ old('status_reservasi', $reservasi->status_reservasi) == $nilai ? 'selected' : '' }}>{{ $teks }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="status_pembayaran" class="form-label">Status pembayaran</label>
+                        <select id="status_pembayaran" name="status_pembayaran" class="form-select" required>
+                            @foreach (['belum_bayar' => 'Belum Bayar', 'menunggu_konfirmasi' => 'Menunggu Konfirmasi', 'dp' => 'DP diterima', 'lunas' => 'Lunas'] as $nilai => $teks)
+                                <option value="{{ $nilai }}" {{ old('status_pembayaran', $reservasi->pembayaran->status_pembayaran ?? 'belum_bayar') == $nilai ? 'selected' : '' }}>{{ $teks }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="catatan" class="form-label">Catatan</label>
+                    <textarea id="catatan" name="catatan" rows="3" maxlength="500" class="form-control">{{ old('catatan', $reservasi->catatan) }}</textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="{{ route('admin.reservasi.index') }}" class="btn btn-outline-secondary">Batal</a>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endsection

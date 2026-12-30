@@ -21,7 +21,7 @@
         $ikon = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
     @endphp
 
-    {{-- KARTU STATISTIK --}}
+    {{-- ===== KARTU STATISTIK ===== --}}
     <div class="row g-3 mb-4">
         <div class="col-6 col-xl-3">
             <div class="kartu-stat">
@@ -73,7 +73,7 @@
 
     <div class="row g-3">
 
-        {{-- GRAFIK PENDAPATAN 7 HARI --}}
+        {{-- ===== GRAFIK PENDAPATAN 7 HARI ===== --}}
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
@@ -96,13 +96,13 @@
             </div>
         </div>
 
-        {{-- JADWAL HARI INI --}}
+        {{-- ===== JADWAL HARI INI ===== --}}
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-start">
                         <h2 class="judul-kartu">Jadwal Hari Ini</h2>
-                        <a href="#" class="small fw-semibold">Semua reservasi</a>
+                        <a href="{{ route('admin.reservasi.index') }}" class="small fw-semibold">Semua reservasi</a>
                     </div>
                     <p class="text-muted small mb-2">{{ $tanggalHariIni }} &middot; {{ $jadwal->count() }} dari {{ $reservasiHariIni }} reservasi</p>
 

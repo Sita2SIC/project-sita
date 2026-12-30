@@ -21,8 +21,8 @@ return [
         'aplikasi'  => 'GoPay, OVO, DANA, ShopeePay',
     ],
 
-    // Gambar QRIS salon. 
-    'qris_gambar' => 'images/qris.png',
+    // Gambar QRIS salon. Simpan filenya di public/images/qris.jpg
+    'qris_gambar' => 'images/qris.jpg',
 
     // Batas pesan: maksimal berapa hari ke depan
     'maks_hari_pesan' => 60,
