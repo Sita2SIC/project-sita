@@ -85,4 +85,17 @@ class Stylist extends Model
     {
         return $this->hasMany(Reservasi::class, 'id_stylist', 'id_stylist');
     }
+
+    // Relasi: ulasan dari reservasi yang ditangani stylist ini
+    public function ulasan()
+    {
+        return $this->hasManyThrough(
+            Ulasan::class,
+            Reservasi::class,
+            'id_stylist',
+            'id_reservasi',
+            'id_stylist',
+            'id_reservasi'
+        );
+    }
 }

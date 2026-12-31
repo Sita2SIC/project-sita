@@ -29,6 +29,7 @@
                     <div class="baris-info"><span>Email</span><span>{{ $reservasi->user->email }}</span></div>
                     <div class="baris-info"><span>No. HP</span><span>{{ $reservasi->user->no_hp }}</span></div>
                     <div class="baris-info"><span>Layanan</span><span>{{ $reservasi->layanan->nama_layanan }} ({{ $reservasi->layanan->durasi }} menit)</span></div>
+                    <div class="baris-info"><span>Stylist</span><span>{{ $reservasi->stylist->nama_stylist ?? '-' }}</span></div>
                     <div class="baris-info"><span>Jadwal</span><span>{{ $reservasi->tanggal_reservasi->locale('id')->isoFormat('dddd, D MMMM YYYY') }}, {{ substr($reservasi->jam_reservasi, 0, 5) }}</span></div>
                     <div class="baris-info"><span>Catatan pelanggan</span><span>{{ $reservasi->catatan ?? '-' }}</span></div>
                 </div>
@@ -74,8 +75,14 @@
                     @endif
 
                     {{-- Tombol aksi menyesuaikan status --}}
+                    @if ($reservasi->status_reservasi == 'dibatalkan' && $pembayaran && in_array($pembayaran->status_pembayaran, ['menunggu_konfirmasi', 'dp', 'lunas']))
+                        <div class="alert alert-warning small mt-3 mb-0">
+                            Reservasi ini sudah dibatalkan. Pembayaran tidak dapat dikonfirmasi; silakan proses pengembalian dana secara manual bila dana sudah diterima.
+                        </div>
+                    @endif
+
                     <div class="tombol-aksi d-flex flex-wrap gap-2 mt-4">
-                        @if ($pembayaran && $pembayaran->status_pembayaran == 'menunggu_konfirmasi')
+                        @if ($pembayaran && $pembayaran->status_pembayaran == 'menunggu_konfirmasi' && $reservasi->status_reservasi != 'dibatalkan')
                             <form action="{{ route('admin.reservasi.konfirmasi-pembayaran', $reservasi) }}" method="POST">
                                 @csrf
                                 <button type="submit" class="btn btn-primary btn-sm">Konfirmasi Pembayaran</button>

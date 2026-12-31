@@ -11,7 +11,8 @@ class StylistController extends Controller
     // Daftar stylist dengan pencarian, filter status, dan pagination
     public function index(Request $request)
     {
-        $data = Stylist::withCount('reservasi')
+        $data = Stylist::withCount(['reservasi', 'ulasan'])
+            ->withAvg('ulasan', 'rating')
             ->when($request->filled('search'), function ($q) use ($request) {
                 $q->where('nama_stylist', 'LIKE', '%' . $request->search . '%');
             })

@@ -48,6 +48,7 @@
                         <th>Hari kerja</th>
                         <th>Jam kerja</th>
                         <th>Reservasi</th>
+                        <th>Rating</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -65,6 +66,13 @@
                             <td>{{ $item->hari_kerja_teks }}</td>
                             <td>{{ substr($item->jam_mulai, 0, 5) }} - {{ substr($item->jam_selesai, 0, 5) }}</td>
                             <td>{{ $item->reservasi_count }}</td>
+                            <td>
+                                @if ($item->ulasan_count > 0)
+                                    &#9733; {{ number_format($item->ulasan_avg_rating, 1, ',', '.') }} / 5 <small class="text-muted">({{ $item->ulasan_count }})</small>
+                                @else
+                                    <span class="text-muted small">Belum ada</span>
+                                @endif
+                            </td>
                             <td><x-status-badge :status="$item->status" /></td>
                             <td>
                                 <a href="{{ route('admin.stylist.edit', $item) }}" class="aksi-link">Edit</a>
@@ -79,7 +87,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Belum ada data stylist.</td>
+                            <td colspan="8" class="text-center text-muted py-4">Belum ada data stylist.</td>
                         </tr>
                     @endforelse
                 </tbody>

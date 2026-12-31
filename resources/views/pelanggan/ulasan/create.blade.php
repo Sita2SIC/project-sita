@@ -64,6 +64,7 @@
                 <x-status-badge status="selesai" />
                 <h3 class="mt-2">{{ $reservasi->layanan->nama_layanan }}</h3>
                 <div class="baris"><span>Tanggal</span><span>{{ $reservasi->tanggal_reservasi->translatedFormat('d F Y') }}</span></div>
+                <div class="baris"><span>Penata rambut</span><span>{{ $reservasi->stylist->nama_stylist ?? '-' }}</span></div>
                 <div class="baris"><span>Pelanggan</span><span>{{ Auth::user()->nama_lengkap }}</span></div>
                 <div class="baris"><span>Harga</span><span>Rp{{ number_format($reservasi->layanan->harga, 0, ',', '.') }}</span></div>
             </div>

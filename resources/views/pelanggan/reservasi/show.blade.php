@@ -37,6 +37,7 @@
                 <div class="ringkasan">
                     <div class="baris"><span>Tanggal</span><span>{{ $reservasi->tanggal_reservasi->locale('id')->isoFormat('dddd, D MMMM YYYY') }}</span></div>
                     <div class="baris"><span>Jam</span><span>{{ substr($reservasi->jam_reservasi, 0, 5) }} - {{ \Carbon\Carbon::parse($reservasi->jam_reservasi)->addMinutes($reservasi->layanan->durasi)->format('H:i') }}</span></div>
+                    <div class="baris"><span>Stylist</span><span>{{ $reservasi->stylist->nama_stylist ?? '-' }}</span></div>
                     @if ($reservasi->catatan)
                         <div class="baris"><span>Catatan</span><span>{{ $reservasi->catatan }}</span></div>
                     @endif

@@ -61,6 +61,7 @@
                         <th class="ps-3">Reservasi</th>
                         <th>Pelanggan</th>
                         <th>Layanan</th>
+                        <th>Stylist</th>
                         <th>Jadwal</th>
                         <th>Total</th>
                         <th>Status</th>
@@ -74,6 +75,7 @@
                             <td class="ps-3">{{ $item->kode_reservasi }}</td>
                             <td>{{ $item->user->nama_lengkap }}</td>
                             <td>{{ $item->layanan->nama_layanan }}</td>
+                            <td>{{ $item->stylist->nama_stylist ?? '-' }}</td>
                             <td>{{ $item->tanggal_reservasi->translatedFormat('d M') }} &middot; {{ substr($item->jam_reservasi, 0, 5) }}</td>
                             <td>Rp{{ number_format($item->pembayaran->total_bayar ?? $item->layanan->harga, 0, ',', '.') }}</td>
                             <td><x-status-badge :status="$item->status_reservasi" /></td>
@@ -90,7 +92,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada reservasi.</td></tr>
+                        <tr><td colspan="9" class="text-center text-muted py-4">Belum ada reservasi.</td></tr>
                     @endforelse
                 </tbody>
             </table>

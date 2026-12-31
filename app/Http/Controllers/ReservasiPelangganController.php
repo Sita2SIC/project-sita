@@ -100,14 +100,21 @@ class ReservasiPelangganController extends Controller
         $user = Auth::user();
 
         $reservasi = DB::transaction(function () use ($request, $layanan, $user) {
-            // Cek ulang dengan kunci database (menangani dua orang yang memesan bersamaan)
-            if (! JadwalService::kunciDanCek($request->tanggal, $request->jam)) {
+            // Pilih stylist otomatis (atau cek kapasitas 1 jika belum ada data stylist)
+            $idStylist = null;
+            if (JadwalService::adaStylist()) {
+                $idStylist = JadwalService::pilihStylist($request->tanggal, $request->jam);
+                if (! $idStylist) {
+                    return null;
+                }
+            } elseif (! JadwalService::kunciDanCek($request->tanggal, $request->jam)) {
                 return null;
             }
 
             $reservasi = Reservasi::create([
                 'id_user'           => $user->id_user,
                 'id_layanan'        => $layanan->id_layanan,
+                'id_stylist'        => $idStylist,
                 'kode_reservasi'    => JadwalService::buatKode(),
                 'tanggal_reservasi' => $request->tanggal,
                 'jam_reservasi'     => $request->jam,
@@ -175,7 +182,7 @@ class ReservasiPelangganController extends Controller
     {
         abort_if($reservasi->id_user != Auth::id(), 403);
 
-        $reservasi->load(['layanan', 'pembayaran', 'ulasan']);
+        $reservasi->load(['layanan', 'stylist', 'pembayaran', 'ulasan']);
 
         return view('pelanggan.reservasi.show', compact('reservasi'));
     }
@@ -262,11 +269,19 @@ class ReservasiPelangganController extends Controller
                 return 'ditolak';
             }
 
-            if (! JadwalService::kunciDanCek($request->tanggal, $request->jam, $reservasi->id_reservasi)) {
+            // Hitung ulang stylist otomatis saat jadwal diubah
+            $idStylist = $terkunci->id_stylist;
+            if (JadwalService::adaStylist()) {
+                $idStylist = JadwalService::pilihStylist($request->tanggal, $request->jam, $reservasi->id_reservasi);
+                if (! $idStylist) {
+                    return 'bentrok';
+                }
+            } elseif (! JadwalService::kunciDanCek($request->tanggal, $request->jam, $reservasi->id_reservasi)) {
                 return 'bentrok';
             }
 
             $terkunci->update([
+                'id_stylist'        => $idStylist,
                 'tanggal_reservasi' => $request->tanggal,
                 'jam_reservasi'     => $request->jam,
                 'catatan'           => $request->catatan,

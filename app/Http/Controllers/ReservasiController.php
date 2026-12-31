@@ -19,7 +19,7 @@ class ReservasiController extends Controller
     // Daftar reservasi dengan pencarian, filter, dan pagination
     public function index(Request $request)
     {
-        $query = Reservasi::with(['user', 'layanan', 'pembayaran']);
+        $query = Reservasi::with(['user', 'layanan', 'stylist', 'pembayaran']);
 
         if ($request->filled('status')) {
             $query->where('status_reservasi', $request->status);
@@ -64,7 +64,7 @@ class ReservasiController extends Controller
     // Detail satu reservasi beserta tombol verifikasi pembayaran
     public function show(Reservasi $reservasi)
     {
-        $reservasi->load(['user', 'layanan', 'pembayaran', 'ulasan']);
+        $reservasi->load(['user', 'layanan', 'stylist', 'pembayaran', 'ulasan']);
 
         return view('admin.reservasi.show', compact('reservasi'));
     }
@@ -75,21 +75,70 @@ class ReservasiController extends Controller
         $reservasi->load(['layanan', 'pembayaran']);
         $pembayaran = $reservasi->pembayaran;
 
+        if ($reservasi->status_reservasi == 'dibatalkan') {
+            return back()->with('error', 'Pembayaran tidak dapat dikonfirmasi karena reservasi ini sudah dibatalkan. Proses pengembalian dana secara manual jika dana sudah masuk.');
+        }
+
         if (! $pembayaran || $pembayaran->status_pembayaran != 'menunggu_konfirmasi') {
             return back()->with('error', 'Tidak ada pembayaran yang perlu dikonfirmasi.');
         }
 
         $lunas = ($pembayaran->jenis_pembayaran == 'lunas');
 
-        DB::transaction(function () use ($reservasi, $pembayaran, $lunas) {
+        $hasil = DB::transaction(function () use ($reservasi, $pembayaran, $lunas) {
+            $terkunci = Reservasi::where('id_reservasi', $reservasi->id_reservasi)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $terkunci || $terkunci->status_reservasi == 'dibatalkan') {
+                return 'dibatalkan';
+            }
+
+            // Pastikan stylist belum bentrok dengan reservasi aktif lain di jam yang sama
+            $idStylist = $terkunci->id_stylist;
+            if (JadwalService::adaStylist()) {
+                $bentrok = $idStylist && Reservasi::whereDate('tanggal_reservasi', $terkunci->tanggal_reservasi->toDateString())
+                    ->where('jam_reservasi', $terkunci->jam_reservasi)
+                    ->whereIn('status_reservasi', JadwalService::STATUS_AKTIF)
+                    ->where('id_reservasi', '!=', $terkunci->id_reservasi)
+                    ->where('id_stylist', $idStylist)
+                    ->lockForUpdate()
+                    ->exists();
+
+                if (! $idStylist || $bentrok) {
+                    $idStylist = JadwalService::pilihStylist(
+                        $terkunci->tanggal_reservasi->toDateString(),
+                        $terkunci->jam_reservasi,
+                        $terkunci->id_reservasi
+                    );
+
+                    if (! $idStylist) {
+                        return 'penuh';
+                    }
+                }
+            }
+
             $pembayaran->update([
-                'status_pembayaran' => $lunas ? 'lunas' : 'dp',
-                'sisa_bayar'        => $lunas ? 0 : $pembayaran->total_bayar - $pembayaran->nominal_dp,
+                'status_pembayaran'  => $lunas ? 'lunas' : 'dp',
+                'sisa_bayar'         => $lunas ? 0 : $pembayaran->total_bayar - $pembayaran->nominal_dp,
                 'tanggal_pembayaran' => now(),
             ]);
 
-            $reservasi->update(['status_reservasi' => 'dikonfirmasi']);
+            $terkunci->update([
+                'id_stylist'       => $idStylist,
+                'status_reservasi' => 'dikonfirmasi',
+            ]);
+
+            return 'ok';
         });
+
+        if ($hasil === 'dibatalkan') {
+            return back()->with('error', 'Pembayaran tidak dapat dikonfirmasi karena reservasi ini sudah dibatalkan.');
+        }
+
+        if ($hasil === 'penuh') {
+            return back()->with('error', 'Pembayaran tidak dapat dikonfirmasi karena semua stylist di jam tersebut sudah penuh.');
+        }
 
         $this->kirimKePelanggan($reservasi, 'Reservasi Anda dikonfirmasi', $reservasi->layanan->nama_layanan . ' pada ' . $reservasi->tanggal_reservasi->format('d/m/Y') . ' pukul ' . substr($reservasi->jam_reservasi, 0, 5) . '.');
         $this->kirimKePelanggan($reservasi, $lunas ? 'Pembayaran lunas diterima' : 'Pembayaran DP diterima', 'Terima kasih, pembayaran Anda sudah kami terima.');
@@ -100,6 +149,10 @@ class ReservasiController extends Controller
     // Kasir menolak bukti pembayaran: pelanggan diminta mengunggah ulang
     public function tolakPembayaran(Reservasi $reservasi)
     {
+        if ($reservasi->status_reservasi == 'dibatalkan') {
+            return back()->with('error', 'Reservasi ini sudah dibatalkan. Tidak perlu menolak bukti pembayaran.');
+        }
+
         $pembayaran = $reservasi->pembayaran;
 
         if (! $pembayaran || $pembayaran->status_pembayaran != 'menunggu_konfirmasi') {
@@ -218,8 +271,17 @@ class ReservasiController extends Controller
         }
 
         $hasil = DB::transaction(function () use ($request, $layanan, $modeBaru) {
-            if ($request->status_reservasi != 'dibatalkan' && ! JadwalService::kunciDanCek($request->tanggal_reservasi, $request->jam_reservasi)) {
-                return 'bentrok';
+            $idStylist = null;
+
+            if ($request->status_reservasi != 'dibatalkan') {
+                if (JadwalService::adaStylist()) {
+                    $idStylist = JadwalService::pilihStylist($request->tanggal_reservasi, $request->jam_reservasi);
+                    if (! $idStylist) {
+                        return 'bentrok';
+                    }
+                } elseif (! JadwalService::kunciDanCek($request->tanggal_reservasi, $request->jam_reservasi)) {
+                    return 'bentrok';
+                }
             }
 
             if ($modeBaru) {
@@ -257,6 +319,7 @@ class ReservasiController extends Controller
             $reservasi = Reservasi::create([
                 'id_user'           => $idUser,
                 'id_layanan'        => $layanan->id_layanan,
+                'id_stylist'        => $idStylist,
                 'kode_reservasi'    => JadwalService::buatKode(),
                 'tanggal_reservasi' => $request->tanggal_reservasi,
                 'jam_reservasi'     => $request->jam_reservasi,
@@ -313,13 +376,30 @@ class ReservasiController extends Controller
             $diaktifkanKembali = $reservasi->status_reservasi == 'dibatalkan'
                 && $request->status_reservasi != 'dibatalkan';
 
-            // Cek bentrok jika jadwal diganti atau diaktifkan kembali dari status dibatalkan
-            if (($jadwalBerubah || $diaktifkanKembali) && $request->status_reservasi != 'dibatalkan'
-                && ! JadwalService::kunciDanCek($request->tanggal_reservasi, $request->jam_reservasi, $reservasi->id_reservasi)) {
-                return false;
+            $idStylist = $reservasi->id_stylist;
+
+            $stylistBentrok = $idStylist && $request->status_reservasi != 'dibatalkan' && Reservasi::whereDate('tanggal_reservasi', $request->tanggal_reservasi)
+                ->where('jam_reservasi', $request->jam_reservasi . ':00')
+                ->whereIn('status_reservasi', JadwalService::STATUS_AKTIF)
+                ->where('id_reservasi', '!=', $reservasi->id_reservasi)
+                ->where('id_stylist', $idStylist)
+                ->lockForUpdate()
+                ->exists();
+
+            // Cek bentrok & hitung ulang stylist jika jadwal diganti, diaktifkan kembali, stylist kosong, atau bentrok
+            if (($jadwalBerubah || $diaktifkanKembali || is_null($idStylist) || $stylistBentrok) && $request->status_reservasi != 'dibatalkan') {
+                if (JadwalService::adaStylist()) {
+                    $idStylist = JadwalService::pilihStylist($request->tanggal_reservasi, $request->jam_reservasi, $reservasi->id_reservasi);
+                    if (! $idStylist) {
+                        return false;
+                    }
+                } elseif (! JadwalService::kunciDanCek($request->tanggal_reservasi, $request->jam_reservasi, $reservasi->id_reservasi)) {
+                    return false;
+                }
             }
 
             $reservasi->update([
+                'id_stylist'        => $idStylist,
                 'tanggal_reservasi' => $request->tanggal_reservasi,
                 'jam_reservasi'     => $request->jam_reservasi,
                 'status_reservasi'  => $request->status_reservasi,

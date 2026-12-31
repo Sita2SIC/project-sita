@@ -38,7 +38,7 @@ class UlasanPelangganController extends Controller
             return redirect()->route('pelanggan.reservasi.show', $reservasi)->with('error', $pesan);
         }
 
-        $reservasi->load('layanan');
+        $reservasi->load(['layanan', 'stylist']);
 
         return view('pelanggan.ulasan.create', compact('reservasi'));
     }
