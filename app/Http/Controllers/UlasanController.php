@@ -13,7 +13,7 @@ class UlasanController extends Controller
     // Daftar ulasan dengan filter rating dan status
     public function index(Request $request)
     {
-        $query = Ulasan::with(['user', 'reservasi.layanan']);
+        $query = Ulasan::with(['user', 'reservasi.layanan', 'reservasi.stylist']);
 
         if ($request->filled('rating')) {
             $query->where('rating', (int) $request->rating);
@@ -33,9 +33,11 @@ class UlasanController extends Controller
             ->groupBy('rating')
             ->pluck('total', 'rating');
 
+        $tampil = Ulasan::where('status', 'tampil')->count();
+        $disembunyikan = Ulasan::where('status', 'disembunyikan')->count();
         $menunggu = Ulasan::where('status', 'menunggu')->count();
 
-        return view('admin.ulasan.index', compact('data', 'jumlah', 'menunggu'));
+        return view('admin.ulasan.index', compact('data', 'jumlah', 'tampil', 'disembunyikan', 'menunggu'));
     }
 
     // Menampilkan atau menyembunyikan ulasan di situs publik

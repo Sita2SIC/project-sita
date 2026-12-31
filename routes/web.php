@@ -67,6 +67,7 @@ Route::middleware(['auth', 'role:pelanggan'])->prefix('pelanggan')->name('pelang
     // Riwayat reservasi
     Route::get('reservasi', [ReservasiPelangganController::class, 'index'])->name('reservasi.index');
     Route::get('reservasi/{reservasi}', [ReservasiPelangganController::class, 'show'])->name('reservasi.show');
+    Route::get('reservasi/{reservasi}/struk', [ReservasiPelangganController::class, 'struk'])->name('reservasi.struk');
     Route::get('reservasi/{reservasi}/ubah-jadwal', [ReservasiPelangganController::class, 'ubahJadwal'])->name('reservasi.ubah');
     Route::put('reservasi/{reservasi}/ubah-jadwal', [ReservasiPelangganController::class, 'simpanUbahJadwal'])->name('reservasi.ubah.simpan');
     Route::post('reservasi/{reservasi}/batal', [ReservasiPelangganController::class, 'batal'])->name('reservasi.batal');
@@ -98,6 +99,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('reservasi/{reservasi}/konfirmasi-pembayaran', [ReservasiController::class, 'konfirmasiPembayaran'])->name('reservasi.konfirmasi-pembayaran');
     Route::post('reservasi/{reservasi}/tolak-pembayaran', [ReservasiController::class, 'tolakPembayaran'])->name('reservasi.tolak-pembayaran');
     Route::post('reservasi/{reservasi}/pelunasan', [ReservasiController::class, 'pelunasan'])->name('reservasi.pelunasan');
+    Route::get('reservasi/{reservasi}/struk', [ReservasiController::class, 'struk'])->name('reservasi.struk');
     Route::post('reservasi/{reservasi}/selesai', [ReservasiController::class, 'selesai'])->name('reservasi.selesai');
     Route::post('reservasi/{reservasi}/batal', [ReservasiController::class, 'batal'])->name('reservasi.batal');
 

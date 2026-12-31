@@ -8,6 +8,7 @@ use App\Models\Pembayaran;
 use App\Models\Reservasi;
 use App\Models\User;
 use App\Services\JadwalService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -140,8 +141,12 @@ class ReservasiController extends Controller
             return back()->with('error', 'Pembayaran tidak dapat dikonfirmasi karena semua stylist di jam tersebut sudah penuh.');
         }
 
+        $pesanPembayaran = $lunas
+            ? 'Terima kasih, pembayaran lunas sebesar Rp' . number_format($pembayaran->total_bayar, 0, ',', '.') . ' sudah kami terima.'
+            : 'Terima kasih, DP sebesar Rp' . number_format($pembayaran->nominal_dp, 0, ',', '.') . ' sudah kami terima. Sisa pembayaran Rp' . number_format($pembayaran->sisa_bayar, 0, ',', '.') . ' dapat dilunasi saat di salon.';
+
         $this->kirimKePelanggan($reservasi, 'Reservasi Anda dikonfirmasi', $reservasi->layanan->nama_layanan . ' pada ' . $reservasi->tanggal_reservasi->format('d/m/Y') . ' pukul ' . substr($reservasi->jam_reservasi, 0, 5) . '.');
-        $this->kirimKePelanggan($reservasi, $lunas ? 'Pembayaran lunas diterima' : 'Pembayaran DP diterima', 'Terima kasih, pembayaran Anda sudah kami terima.');
+        $this->kirimKePelanggan($reservasi, $lunas ? 'Pembayaran lunas diterima' : 'Pembayaran DP diterima', $pesanPembayaran);
 
         return back()->with('success', 'Pembayaran dikonfirmasi dan reservasi berstatus dikonfirmasi.');
     }
@@ -177,11 +182,14 @@ class ReservasiController extends Controller
     // Mencatat pelunasan sisa pembayaran (biasanya saat pelanggan datang ke salon)
     public function pelunasan(Reservasi $reservasi)
     {
+        $reservasi->load(['layanan', 'pembayaran']);
         $pembayaran = $reservasi->pembayaran;
 
         if (! $pembayaran || $pembayaran->status_pembayaran != 'dp') {
             return back()->with('error', 'Pelunasan hanya bisa dicatat untuk pembayaran yang baru DP.');
         }
+
+        $sisa = $pembayaran->sisa_bayar;
 
         $pembayaran->update([
             'jenis_pembayaran'   => 'lunas',
@@ -190,7 +198,30 @@ class ReservasiController extends Controller
             'tanggal_pembayaran' => now(),
         ]);
 
-        return back()->with('success', 'Pelunasan berhasil dicatat.');
+        $this->kirimKePelanggan(
+            $reservasi,
+            'Pelunasan diterima',
+            'Pelunasan untuk reservasi ' . $reservasi->kode_reservasi . ' (' . $reservasi->layanan->nama_layanan . ') sebesar Rp' . number_format($sisa, 0, ',', '.') . ' sudah kami terima. Status pembayaran kini Lunas.'
+        );
+
+        return back()->with('success', 'Pelunasan berhasil dicatat dan notifikasi telah dikirim ke pelanggan.');
+    }
+
+    // Unduh struk PDF pembayaran (status DP atau Lunas)
+    public function struk(Reservasi $reservasi)
+    {
+        $reservasi->load(['user', 'layanan', 'stylist', 'pembayaran']);
+        $pembayaran = $reservasi->pembayaran;
+
+        if (! $pembayaran || ! in_array($pembayaran->status_pembayaran, ['dp', 'lunas']) || $reservasi->status_reservasi == 'dibatalkan') {
+            return back()->with('error', 'Struk hanya tersedia untuk pembayaran yang sudah berstatus DP atau Lunas.');
+        }
+
+        $nama = 'struk-' . strtolower($reservasi->kode_reservasi) . '.pdf';
+
+        return Pdf::loadView('pdf.struk', compact('reservasi', 'pembayaran'))
+            ->setPaper('a5', 'portrait')
+            ->download($nama);
     }
 
     // Menandai perawatan selesai (harus sudah dikonfirmasi dan lunas)
@@ -227,7 +258,7 @@ class ReservasiController extends Controller
         return back()->with('success', 'Reservasi dibatalkan.');
     }
 
-    // Endpoint JSON daftar slot jam berdasarkan tanggal (dipakai form tambah reservasi admin)
+    // Endpoint JSON daftar slot jam berdasarkan tanggal (dipakai form tambah dan edit reservasi admin)
     public function slot(Request $request)
     {
         $tanggal = $request->query('tanggal', now()->toDateString());
@@ -353,10 +384,11 @@ class ReservasiController extends Controller
     public function edit(Reservasi $reservasi)
     {
         $reservasi->load(['user', 'layanan', 'pembayaran']);
+        $tanggalAwal = old('tanggal_reservasi', $reservasi->tanggal_reservasi->toDateString());
 
         return view('admin.reservasi.edit', [
             'reservasi' => $reservasi,
-            'jamList'   => JadwalService::daftarJam($reservasi->tanggal_reservasi->toDateString()),
+            'slotList'  => JadwalService::daftarSlot($tanggalAwal, $reservasi->id_reservasi),
         ]);
     }
 

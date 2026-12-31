@@ -72,6 +72,10 @@
                     @if ($pembayaran->status_pembayaran == 'belum_bayar' && $reservasi->status_reservasi != 'dibatalkan')
                         <a href="{{ route('pelanggan.reservasi.pembayaran', $reservasi) }}" class="btn btn-noona w-100 mt-3">Bayar sekarang</a>
                     @endif
+
+                    @if (in_array($pembayaran->status_pembayaran, ['dp', 'lunas']) && $reservasi->status_reservasi != 'dibatalkan')
+                        <a href="{{ route('pelanggan.reservasi.struk', $reservasi) }}" class="btn btn-outline-noona w-100 mt-3">Unduh Struk PDF</a>
+                    @endif
                 @endif
             </div>
 

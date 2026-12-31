@@ -129,7 +129,7 @@
             <div class="sidebar-bawah">
                 <hr class="sidebar-garis">
                 <span class="d-block">Butuh bantuan?</span>
-                <a href="#" class="sidebar-sub">Hubungi tim dukungan &rarr;</a>
+                <a href="{{ route('tentang') }}#kontak" class="sidebar-sub">Hubungi tim dukungan &rarr;</a>
 
                 <form action="{{ route('logout') }}" method="POST" class="mt-3">
                     @csrf

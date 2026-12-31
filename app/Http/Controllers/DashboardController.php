@@ -75,7 +75,7 @@ class DashboardController extends Controller
         $rentang = now()->subDays(6)->locale('id')->isoFormat('D MMMM') . ' - ' . now()->locale('id')->isoFormat('D MMMM YYYY');
 
         // ----- Jadwal hari ini (4 teratas, urut dari jam paling awal) -----
-        $jadwal = Reservasi::with(['user', 'layanan'])
+        $jadwal = Reservasi::with(['user', 'layanan', 'stylist'])
             ->whereDate('tanggal_reservasi', $hariIni)
             ->orderBy('jam_reservasi')
             ->take(4)

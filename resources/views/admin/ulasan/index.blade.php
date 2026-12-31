@@ -7,9 +7,9 @@
 
     <div class="mb-4">
         <h1 class="judul-halaman">Kelola Ulasan</h1>
-        <p class="mb-0 text-muted">Jaga percakapan yang jujur dan bermanfaat bagi pelanggan Noona.
+        <p class="mb-0 text-muted">Ulasan baru otomatis tampil. Sembunyikan jika ada ulasan yang kurang pantas.
             @if ($menunggu > 0)
-                <strong>{{ $menunggu }} ulasan</strong> menunggu diperiksa.
+                <strong>{{ $menunggu }} ulasan lama</strong> masih berstatus menunggu.
             @endif
         </p>
     </div>
@@ -24,7 +24,11 @@
         @for ($i = 5; $i >= 1; $i--)
             <a href="{{ route('admin.ulasan.index', ['rating' => $i]) }}" class="chip {{ request('rating') == $i ? 'aktif' : '' }}">{{ $i }} &#9733; ({{ $jumlah[$i] ?? 0 }})</a>
         @endfor
-        <a href="{{ route('admin.ulasan.index', ['status' => 'menunggu']) }}" class="chip {{ request('status') == 'menunggu' ? 'aktif' : '' }}">Menunggu ({{ $menunggu }})</a>
+        <a href="{{ route('admin.ulasan.index', ['status' => 'tampil']) }}" class="chip {{ request('status') == 'tampil' ? 'aktif' : '' }}">Tampil ({{ $tampil }})</a>
+        <a href="{{ route('admin.ulasan.index', ['status' => 'disembunyikan']) }}" class="chip {{ request('status') == 'disembunyikan' ? 'aktif' : '' }}">Disembunyikan ({{ $disembunyikan }})</a>
+        @if ($menunggu > 0)
+            <a href="{{ route('admin.ulasan.index', ['status' => 'menunggu']) }}" class="chip {{ request('status') == 'menunggu' ? 'aktif' : '' }}">Menunggu ({{ $menunggu }})</a>
+        @endif
     </div>
 
     <div class="card border-0 shadow-sm">
@@ -47,7 +51,10 @@
                                 {{ $item->user->nama_lengkap }}<br>
                                 <small class="text-muted">{{ $item->tanggal_ulasan->translatedFormat('d M Y') }}</small>
                             </td>
-                            <td>{{ $item->reservasi->layanan->nama_layanan }}</td>
+                            <td>
+                                {{ $item->reservasi->layanan->nama_layanan }}<br>
+                                <small class="text-muted">Stylist: {{ $item->reservasi->stylist->nama_stylist ?? '-' }}</small>
+                            </td>
                             <td><x-bintang :rating="$item->rating" /></td>
                             <td style="max-width: 280px; white-space: normal;">
                                 {{ $item->komentar }}

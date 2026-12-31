@@ -100,6 +100,10 @@
                             </form>
                         @endif
 
+                        @if ($pembayaran && in_array($pembayaran->status_pembayaran, ['dp', 'lunas']) && $reservasi->status_reservasi != 'dibatalkan')
+                            <a href="{{ route('admin.reservasi.struk', $reservasi) }}" class="btn btn-outline-primary btn-sm">Cetak Struk PDF</a>
+                        @endif
+
                         @if ($reservasi->status_reservasi == 'dikonfirmasi')
                             <form action="{{ route('admin.reservasi.selesai', $reservasi) }}" method="POST">
                                 @csrf

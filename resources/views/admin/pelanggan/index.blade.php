@@ -30,10 +30,19 @@
                         </thead>
                         <tbody>
                             @forelse ($data as $item)
+                                @php
+                                    $isTamu = str_starts_with($item->username, 'tamu-');
+                                    $emailPlaceholder = str_ends_with($item->email, '@noona.invalid');
+                                @endphp
                                 <tr class="{{ $detail && $detail->id_user == $item->id_user ? 'table-active' : '' }}">
                                     <td class="ps-3">
-                                        {{ $item->nama_lengkap }}<br>
-                                        <small class="text-muted">{{ $item->email }}</small>
+                                        {{ $item->nama_lengkap }}
+                                        @if ($isTamu)
+                                            <span class="badge bg-light text-dark border ms-1" style="font-size: 0.7rem;">Walk-in / Tamu</span>
+                                        @endif
+                                        @if (! $emailPlaceholder)
+                                            <br><small class="text-muted">{{ $item->email }}</small>
+                                        @endif
                                     </td>
                                     <td>{{ $item->no_hp }}</td>
                                     <td>{{ $item->reservasi_count }}</td>
@@ -67,9 +76,12 @@
                         <div class="text-center my-3">
                             <span class="avatar-inisial" style="width: 56px; height: 56px; font-size: 1rem;">{{ $detail->inisial }}</span>
                             <h3 class="mt-2 mb-0" style="font-size: 1.3rem;">{{ $detail->nama_lengkap }}</h3>
+                            @if (str_starts_with($detail->username, 'tamu-'))
+                                <span class="badge bg-light text-dark border mt-1">Walk-in / Tamu</span>
+                            @endif
                         </div>
 
-                        <div class="baris-info"><span>Email</span><span>{{ $detail->email }}</span></div>
+                        <div class="baris-info"><span>Email</span><span>{{ str_ends_with($detail->email, '@noona.invalid') ? '-' : $detail->email }}</span></div>
                         <div class="baris-info"><span>No. HP</span><span>{{ $detail->no_hp }}</span></div>
                         <div class="baris-info"><span>Bergabung</span><span>{{ $detail->created_at->translatedFormat('d F Y') }}</span></div>
                         <div class="baris-info"><span>Total kunjungan</span><span>{{ $detail->reservasi_count }} reservasi</span></div>

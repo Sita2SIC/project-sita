@@ -111,7 +111,7 @@
                             <span class="jadwal-jam">{{ substr($item->jam_reservasi, 0, 5) }}</span>
                             <span class="jadwal-nama">
                                 {{ $item->user->nama_lengkap }}<br>
-                                <small>{{ $item->layanan->nama_layanan }}</small>
+                                <small>{{ $item->layanan->nama_layanan }} &middot; {{ $item->stylist->nama_stylist ?? '-' }}</small>
                             </span>
                             <x-status-badge :status="$item->status_reservasi" />
                         </div>

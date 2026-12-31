@@ -7,6 +7,7 @@ use App\Models\Notifikasi;
 use App\Models\Pembayaran;
 use App\Models\Reservasi;
 use App\Services\JadwalService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -185,6 +186,25 @@ class ReservasiPelangganController extends Controller
         $reservasi->load(['layanan', 'stylist', 'pembayaran', 'ulasan']);
 
         return view('pelanggan.reservasi.show', compact('reservasi'));
+    }
+
+    // Unduh struk PDF pembayaran milik pelanggan (hanya status DP atau Lunas)
+    public function struk(Reservasi $reservasi)
+    {
+        abort_if($reservasi->id_user != Auth::id(), 403);
+
+        $reservasi->load(['user', 'layanan', 'stylist', 'pembayaran']);
+        $pembayaran = $reservasi->pembayaran;
+
+        if (! $pembayaran || ! in_array($pembayaran->status_pembayaran, ['dp', 'lunas']) || $reservasi->status_reservasi == 'dibatalkan') {
+            return back()->with('error', 'Struk hanya tersedia untuk pembayaran yang sudah berstatus DP atau Lunas.');
+        }
+
+        $nama = 'struk-' . strtolower($reservasi->kode_reservasi) . '.pdf';
+
+        return Pdf::loadView('pdf.struk', compact('reservasi', 'pembayaran'))
+            ->setPaper('a5', 'portrait')
+            ->download($nama);
     }
 
     // Form ubah tanggal, jam, dan catatan reservasi milik pelanggan

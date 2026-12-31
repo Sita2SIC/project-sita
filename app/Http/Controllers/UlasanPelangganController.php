@@ -43,7 +43,7 @@ class UlasanPelangganController extends Controller
         return view('pelanggan.ulasan.create', compact('reservasi'));
     }
 
-    // Menyimpan ulasan. Statusnya "menunggu" sampai admin menampilkannya.
+    // Menyimpan ulasan. Statusnya langsung "tampil", admin dapat menyembunyikannya bila perlu.
     public function store(Request $request, Reservasi $reservasi)
     {
         if ($pesan = $this->alasanTidakBisa($reservasi)) {
@@ -69,7 +69,7 @@ class UlasanPelangganController extends Controller
         $data['rating']         = $request->rating;
         $data['komentar']       = $request->komentar;
         $data['tanggal_ulasan'] = now()->toDateString();
-        $data['status']         = 'menunggu';
+        $data['status']         = 'tampil';
 
         if ($request->hasFile('foto')) {
             $data['foto_ulasan'] = $request->file('foto')->store('ulasan', 'public');
@@ -80,7 +80,7 @@ class UlasanPelangganController extends Controller
         Notifikasi::kirimKeAdmin('Ulasan baru', Auth::user()->nama_lengkap . ' memberi ulasan ' . $request->rating . ' bintang.', $reservasi->id_reservasi);
 
         return redirect()->route('pelanggan.ulasan.index')
-            ->with('success', 'Terima kasih! Ulasan Anda akan tampil setelah diperiksa admin.');
+            ->with('success', 'Terima kasih! Ulasan Anda sudah tampil di halaman Ulasan.');
     }
 
     // Aturan: reservasi milik sendiri, sudah selesai, dan belum pernah diulas
